@@ -14,6 +14,11 @@
       "groupName": "Prisma"
     },
     {
+      "description": "effect is no dependency of ours: package.json overrides the copy @prisma/config pins (3.20.0) to a newer 3.x. Prisma 7 does not load its config with effect 4 (#18), so the override stays on 3.",
+      "matchPackageNames": ["effect"],
+      "allowedVersions": "<4"
+    },
+    {
       "description": "The smoke suite's Playwright and its image move together.",
       "matchFileNames": ["e2e/**"],
       "groupName": "e2e tooling"
