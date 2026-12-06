@@ -19,6 +19,12 @@
       "allowedVersions": "<4"
     },
     {
+      "description": "Postgres and Nextcloud in docker-compose.yml and the checks stand in for production's (CloudNativePG and Nextcloud in infra): their majors wait for a person, to move when production's do.",
+      "matchPackageNames": ["postgres", "nextcloud"],
+      "matchUpdateTypes": ["major"],
+      "automerge": false
+    },
+    {
       "description": "The smoke suite's Playwright and its image move together.",
       "matchFileNames": ["e2e/**"],
       "groupName": "e2e tooling"
