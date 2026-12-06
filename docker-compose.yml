@@ -16,7 +16,7 @@ services:
 
   # Same major as production. SQLite is enough for a dev copy; the site only talks WebDAV and the preview API.
   nextcloud:
-    image: nextcloud:35-apache@sha256:04f8aab430ca662b0e59fcbf14ebe877fae8490947b93c91cfa9a9d0db16d4ed
+    image: nextcloud:35-apache@sha256:8b59ac6b521409e84ae084429f1cc9e4b381aa39d836ac38f7a03e9fb913fd9f
     restart: unless-stopped
     environment:
       SQLITE_DATABASE: nextcloud
