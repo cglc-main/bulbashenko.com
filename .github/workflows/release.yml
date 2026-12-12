@@ -2,6 +2,10 @@
 # (each scanned by Trivy before it is pushed; a critical vulnerability with a fix available stops the release), then
 # Renovate at once, which proposes the version to cglc-main/infra. Flux deploys it, smoke-tests it and reverts it on
 # failure. Flow: cglc-main/docs delivery.md.
+#
+# Only main makes a release: the tag and the Release are made by the bot cglc-auto-bot with its key from the
+# environment `bot` (main only), and each image carries a provenance attestation from this workflow on main
+# (gh attestation verify ... --source-ref refs/heads/main), for cglc-main/infra to check before it deploys a version.
 name: release
 
 on:
@@ -10,11 +14,9 @@ on:
     types: [completed]
     branches: [main]
 
+# Each job asks for what it needs; the rest of GITHUB_TOKEN stays read-only.
 permissions:
-  contents: write
-  issues: write
-  pull-requests: write
-  packages: write
+  contents: read
 
 concurrency:
   group: release
@@ -23,15 +25,25 @@ concurrency:
 jobs:
   release:
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    # The tag and the Release are made with the bot's token in the environment `bot` (inside the reusable workflow).
     uses: cglc-main/.github/.github/workflows/release.yml@3b6da93f2e596160ea141757b673fc687c6f1a67 # main
     with:
       sha: ${{ github.event.workflow_run.head_sha }}
+    secrets:
+      BOT_PRIVATE_KEY: ${{ secrets.BOT_PRIVATE_KEY }}
 
   images:
     needs: release
     if: needs.release.outputs.released == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: write
+      # Provenance attestations: a Sigstore certificate for this workflow run, stored with the image and on GitHub.
+      id-token: write
+      attestations: write
+      artifact-metadata: write
     env:
       REGISTRY: ghcr.io/${{ github.repository_owner }}
       VERSION: ${{ needs.release.outputs.version }}
@@ -73,7 +85,19 @@ jobs:
         with:
           args: image --severity CRITICAL --ignore-unfixed --exit-code 1 ${{ env.REGISTRY }}/bulbashenko.com:${{ env.VERSION }}
       - name: bulbashenko.com (push)
-        run: docker push "${REGISTRY}/bulbashenko.com:${VERSION}"
+        id: push-site
+        run: |
+          set -o pipefail
+          docker push "${REGISTRY}/bulbashenko.com:${VERSION}" | tee /tmp/push.log
+          digest=$(grep -oE 'digest: sha256:[0-9a-f]{64}' /tmp/push.log | cut -d' ' -f2)
+          test -n "$digest"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - name: bulbashenko.com (attest)
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.REGISTRY }}/bulbashenko.com
+          subject-digest: ${{ steps.push-site.outputs.digest }}
+          push-to-registry: true
       - name: bulbashenko.com-migrate (build)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
@@ -92,7 +116,19 @@ jobs:
         with:
           args: image --severity CRITICAL --ignore-unfixed --exit-code 1 ${{ env.REGISTRY }}/bulbashenko.com-migrate:${{ env.VERSION }}
       - name: bulbashenko.com-migrate (push)
-        run: docker push "${REGISTRY}/bulbashenko.com-migrate:${VERSION}"
+        id: push-migrate
+        run: |
+          set -o pipefail
+          docker push "${REGISTRY}/bulbashenko.com-migrate:${VERSION}" | tee /tmp/push.log
+          digest=$(grep -oE 'digest: sha256:[0-9a-f]{64}' /tmp/push.log | cut -d' ' -f2)
+          test -n "$digest"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - name: bulbashenko.com-migrate (attest)
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.REGISTRY }}/bulbashenko.com-migrate
+          subject-digest: ${{ steps.push-migrate.outputs.digest }}
+          push-to-registry: true
       - name: bulbashenko.com-e2e (build)
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
         with:
@@ -111,12 +147,26 @@ jobs:
         with:
           args: image --severity CRITICAL --ignore-unfixed --exit-code 1 ${{ env.REGISTRY }}/bulbashenko.com-e2e:${{ env.VERSION }}
       - name: bulbashenko.com-e2e (push)
-        run: docker push "${REGISTRY}/bulbashenko.com-e2e:${VERSION}"
+        id: push-e2e
+        run: |
+          set -o pipefail
+          docker push "${REGISTRY}/bulbashenko.com-e2e:${VERSION}" | tee /tmp/push.log
+          digest=$(grep -oE 'digest: sha256:[0-9a-f]{64}' /tmp/push.log | cut -d' ' -f2)
+          test -n "$digest"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - name: bulbashenko.com-e2e (attest)
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ env.REGISTRY }}/bulbashenko.com-e2e
+          subject-digest: ${{ steps.push-e2e.outputs.digest }}
+          push-to-registry: true
   deliver:
     needs: [release, images]
     runs-on: ubuntu-26.04
     # The bot's key (BOT_PRIVATE_KEY) lives only in the `bot` environment, which deploys from main alone.
     environment: bot
+    # Only the bot's token is used here.
+    permissions: {}
     steps:
       - id: token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
