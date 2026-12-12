@@ -115,6 +115,8 @@ jobs:
   deliver:
     needs: [release, images]
     runs-on: ubuntu-26.04
+    # The bot's key (BOT_PRIVATE_KEY) lives only in the `bot` environment, which deploys from main alone.
+    environment: bot
     steps:
       - id: token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
