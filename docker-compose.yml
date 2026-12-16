@@ -3,7 +3,7 @@
 # (cglc-main/infra).
 services:
   postgres:
-    image: postgres:19.0-alpine@sha256:2733e4d56b195916b8776e21c56d5505ad8a7c855cd8fba6ee0ec7a65a54e884
+    image: postgres:19.0-alpine@sha256:13bce259ad07db8cc889c7b393bcaef807dd1a3d0d858dfcbbd22d42ac12f357
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
