@@ -25,6 +25,11 @@
       "automerge": false
     },
     {
+      "description": "TypeScript 7 waits until typescript-eslint supports it (its peer range ends below 6.1; lint fails with 'typescript-eslint does not support TS 7.0', #20). Lift this when typescript-eslint takes TypeScript 7.",
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<7"
+    },
+    {
       "description": "The smoke suite's Playwright and its image move together.",
       "matchFileNames": ["e2e/**"],
       "groupName": "e2e tooling"
