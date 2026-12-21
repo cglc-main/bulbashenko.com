@@ -98,5 +98,6 @@ body:has(.ty){padding:0;background:#000}
 .ty .cog span{display:none}
 .ty[data-flat] .face :is(button,a){background:var(--paper);color:var(--ink);outline:2px solid var(--ink);outline-offset:-2px}
 .ty[data-flat] .face :is(button,a)[data-down=yes]{background:var(--red);color:var(--paper)}
+.ty[data-flat] .face :is(button,a):focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .ty[data-flat] .cog{border:2px solid var(--ink);border-radius:0;background:var(--paper);color:var(--ink);font:600 15px/1 'IBM Plex Mono',monospace}
 .ty[data-flat] .cog span{display:inline}
