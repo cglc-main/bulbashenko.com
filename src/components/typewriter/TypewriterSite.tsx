@@ -123,6 +123,13 @@ export function TypewriterSite({ data }: { data: TwData }) {
       setGrain((q) => (JSON.stringify(q) === JSON.stringify(g) ? q : g));
     };
     const ro = new ResizeObserver(measure);
+    // A picture in a post that loads after the text was split into sheets can need more of them: split it again.
+    // (load does not bubble, so it is caught on the way down.)
+    const view = viewRef.current;
+    const loadedPicture = (e: Event) => {
+      if (e.target instanceof HTMLImageElement) mRef.current?.refresh();
+    };
+    view?.addEventListener("load", loadedPicture, true);
     import("./typist.js").then(() => {
       const T = (window as any).Typist;
       if (!alive || !T) return;
@@ -155,6 +162,7 @@ export function TypewriterSite({ data }: { data: TwData }) {
     return () => {
       alive = false;
       ro.disconnect();
+      view?.removeEventListener("load", loadedPicture, true);
       mRef.current?.destroy();
       mRef.current = null;
     };
