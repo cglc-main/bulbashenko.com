@@ -103,7 +103,8 @@ body:has(.ty){padding:0;background:#000}
 .ty[data-flat] .cog span{display:inline}
 /* The loading bar (.boot in TypewriterSite.tsx), until typist.js sets data-ready. Its fill only moves by transform, which
    the compositor runs while the first drawing of the scene blocks the page. It eases towards 92% and waits there; at
-   ready it runs to the end and fades. If ready never comes (the engine failed), it fades after 40 s like .rig shows. */
+   ready it runs to the end and fades. If the engine fails to load or start, TypewriterSite sets data-ready itself; if
+   ready never comes at all (no JS), the bar fades after 40 s. */
 .ty .boot{position:absolute;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;pointer-events:none;background:var(--wall);color:var(--ink);font:600 15px/1.4 'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;animation:boot-gone 0s 40s forwards}
 .ty .boot .bar{width:min(320px,70vw);height:12px;border:2px solid var(--ink);padding:2px}
 .ty .boot .bar i{display:block;height:100%;background:var(--red);transform-origin:left;transform:scaleX(.03);animation:boot-fill 14s cubic-bezier(.12,.75,.3,1) forwards}
@@ -111,4 +112,4 @@ body:has(.ty){padding:0;background:#000}
 .ty[data-ready] .boot .bar i{transform:scaleX(1);animation:none;transition:transform .25s ease-out}
 @keyframes boot-fill{to{transform:scaleX(.92)}}
 @keyframes boot-gone{to{opacity:0;visibility:hidden}}
-@media (prefers-reduced-motion:reduce){.ty .boot .bar i{animation-duration:.01s}}
+@media (prefers-reduced-motion:reduce){.ty .boot .bar i{animation-duration:.01s}.ty[data-ready] .boot,.ty[data-ready] .boot .bar i{transition:none}}

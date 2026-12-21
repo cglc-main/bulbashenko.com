@@ -130,9 +130,17 @@ export function TypewriterSite({ data }: { data: TwData }) {
       if (e.target instanceof HTMLImageElement) mRef.current?.refresh();
     };
     view?.addEventListener("load", loadedPicture, true);
+    // The engine did not load or start: drop the loading bar at once and show the plain keys, instead of waiting for
+    // the CSS fallbacks.
+    const giveUp = () => {
+      if (!alive) return;
+      setFlat(true);
+      rootRef.current?.setAttribute("data-ready", "");
+    };
     import("./typist.js").then(() => {
       const T = (window as any).Typist;
-      if (!alive || !T) return;
+      if (!alive) return;
+      if (!T) return giveUp();
       try {
         const v = JSON.parse(localStorage.getItem(STORE) || "{}");
         const p: Partial<State> = {};
@@ -145,20 +153,25 @@ export function TypewriterSite({ data }: { data: TwData }) {
       } catch {}
       loaded.current = true;
       if (!T.ok) setFlat(true);
-      mRef.current = T.mount({
-        ...look(),
-        section: sRef.current.sec,
-        onPages: (n: number) => {
-          if (alive && n !== sRef.current.pages) set({ pages: n });
-        },
-        root: rootRef.current, view: viewRef.current, tape: tapeRef.current, ink: inkRef.current, ghosts: ghostsRef.current,
-        canvas: canvasRef.current, face: faceRef.current, fly: flyRef.current, air: airRef.current, gear: gearRef.current,
-        rigs: [backRef.current, frontRef.current],
-      });
+      try {
+        mRef.current = T.mount({
+          ...look(),
+          section: sRef.current.sec,
+          onPages: (n: number) => {
+            if (alive && n !== sRef.current.pages) set({ pages: n });
+          },
+          root: rootRef.current, view: viewRef.current, tape: tapeRef.current, ink: inkRef.current, ghosts: ghostsRef.current,
+          canvas: canvasRef.current, face: faceRef.current, fly: flyRef.current, air: airRef.current, gear: gearRef.current,
+          rigs: [backRef.current, frontRef.current],
+        });
+      } catch (err) {
+        console.error(err);
+        return giveUp();
+      }
       seen.current = JSON.stringify(look());
       measure();
       if (rootRef.current) ro.observe(rootRef.current);
-    });
+    }, giveUp);
     return () => {
       alive = false;
       ro.disconnect();
