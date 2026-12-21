@@ -90,3 +90,13 @@
 /* the page is the typewriter, edge to edge: no frame or scrolling from the current design's globals.css */
 html:has(.ty),body:has(.ty){overflow:hidden}
 body:has(.ty){padding:0;background:#000}
+/* a long blog list scrolls inside the sheet (fit() in typist.js only turns sheets of a .flow) */
+.ty .part>.strips{flex:1 1 0;min-height:0;overflow-y:auto;align-content:start;padding:4px 8px 8px;margin:0 -8px}
+/* the design needs 600px of height: below that the page scrolls, so the keys stay reachable */
+@media (max-height:599px){html:has(.ty),body:has(.ty){overflow-y:auto}}
+/* no WebGL2: the scene is not drawn, so the keys and the settings button draw themselves */
+.ty .cog span{display:none}
+.ty[data-flat] .face :is(button,a){background:var(--paper);color:var(--ink);outline:2px solid var(--ink);outline-offset:-2px}
+.ty[data-flat] .face :is(button,a)[data-down=yes]{background:var(--red);color:var(--paper)}
+.ty[data-flat] .cog{border:2px solid var(--ink);border-radius:0;background:var(--paper);color:var(--ink);font:600 15px/1 'IBM Plex Mono',monospace}
+.ty[data-flat] .cog span{display:inline}

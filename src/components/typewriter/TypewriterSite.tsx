@@ -74,6 +74,8 @@ export function TypewriterSite({ data }: { data: TwData }) {
   const mRef = useRef<Engine>(null);
   const goal = useRef<string | null>(null);
   const seen = useRef("");
+  // No WebGL2: the scene cannot be drawn, so the HTML keys get a look of their own (typewriter.css, data-flat).
+  const [flat, setFlat] = useState(false);
   const [grain, setGrain] = useState<Grain>({ list: [{ css: 8, big: 1 }], own: 0, W: 0 });
   // What the engine drives: the scene, the sheet and the keys.
   const rootRef = useRef<HTMLDivElement>(null);
@@ -135,6 +137,7 @@ export function TypewriterSite({ data }: { data: TwData }) {
         set(p);
       } catch {}
       loaded.current = true;
+      if (!T.ok) setFlat(true);
       mRef.current = T.mount({
         ...look(),
         section: sRef.current.sec,
@@ -298,7 +301,7 @@ export function TypewriterSite({ data }: { data: TwData }) {
   const ext = { target: "_blank", rel: "noopener noreferrer" };
 
   return (
-    <div className="ty" ref={rootRef} style={theme} data-big={fine.big}>
+    <div className="ty" ref={rootRef} style={theme} data-big={fine.big} data-flat={flat ? "" : undefined}>
       <div className="rig" ref={backRef}>
         <div className="slip up" />
         <div className="slip" />
@@ -527,7 +530,9 @@ export function TypewriterSite({ data }: { data: TwData }) {
       <div className="fly" ref={flyRef} aria-hidden="true" inert />
       <canvas className="scene" ref={canvasRef} aria-hidden="true" />
       <button type="button" className="poke" aria-label="Poke the skull" onClick={() => mRef.current?.poke()} />
-      <button type="button" className="cog" ref={gearRef} aria-label="Settings" title="Settings" aria-pressed={is("settings")} onClick={(e) => (is("settings") ? go(e, s.from) : go(e, "settings"))} />
+      <button type="button" className="cog" ref={gearRef} aria-label="Settings" title="Settings" aria-pressed={is("settings")} onClick={(e) => (is("settings") ? go(e, s.from) : go(e, "settings"))}>
+        <span>settings</span>
+      </button>
       <div className="rig" ref={frontRef}>
         <nav
           className="face"

@@ -1,7 +1,8 @@
 // The engine of the typewriter design (new.bulbashenko.com): the skeleton, the typewriter and the paper, drawn with
-// characters in WebGL2 (a 2D canvas when WebGL2 is missing). Exported from the design canvas "Скелет за машинкой" as it
-// is; TypewriterSite.tsx mounts it with window.Typist.mount(). Kept apart from the React code on purpose: it drives the
-// DOM it is given (the sheet, the keys) by itself.
+// characters in WebGL2. Without WebGL2 the scene is not drawn, and TypewriterSite.tsx gives the keys a look of their
+// own. Exported from the design canvas "Скелет за машинкой" as it is; TypewriterSite.tsx mounts it with
+// window.Typist.mount(). Kept apart from the React code on purpose: it drives the DOM it is given (the sheet, the
+// keys) by itself.
 /* eslint-disable */
 // typist: a skeleton that holds a typewriter, drawn with characters, and the endless paper that runs through it.
 // The paper is real HTML in a real scroll container. Opening a section never goes back: the next sheet is typed below the last one,

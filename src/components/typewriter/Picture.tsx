@@ -48,10 +48,11 @@ export function Picture({ item, colour, ink, hot, light }: { item: TwPicture; co
       x.drawImage(img, 0, 0, w, h);
       const d = x.getImageData(0, 0, w, h), p = d.data, I = rgb(ink), H = rgb(hot);
       for (let k = 0; k < w * h; k++) {
-        const r = p[k * 4], g = p[k * 4 + 1], b = p[k * 4 + 2];
+        const r = p[k * 4], g = p[k * 4 + 1], b = p[k * 4 + 2], a = p[k * 4 + 3] / 255;
         const l = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-        // Light paper takes ink where the picture is dark, dark paper where it is light. Strong reds print in the hot ink.
-        const cover = Math.min(1, Math.max(0, (light ? 1 - l : l) * 1.15 - 0.05));
+        // Light paper takes ink where the picture is dark, dark paper where it is light. Strong reds print in the hot
+        // ink. Where the picture is transparent, the paper shows.
+        const cover = Math.min(1, Math.max(0, (light ? 1 - l : l) * 1.15 - 0.05)) * a;
         const on = cover > BAYER[((k / w) | 0) % 4 * 4 + (k % w) % 4];
         const red = r > 150 && r > g * 1.6 && r > b * 1.6;
         const t = red ? H : I;
