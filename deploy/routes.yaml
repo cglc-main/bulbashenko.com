@@ -22,3 +22,17 @@ spec:
     - filters:
         - type: RequestRedirect
           requestRedirect: { hostname: bulbashenko.com, statusCode: 301 }
+---
+# The typewriter redesign while it is being finished: the same pods, its own host (src/proxy.ts serves /new as its home
+# page). *.bulbashenko.com already resolves to the cluster and is covered by the Gateway's certificate and its
+# listener `subdomains`, so infra needs no change. Remove this route when the redesign replaces the current one.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: site-new
+spec:
+  parentRefs:
+    - { name: main, namespace: traefik, sectionName: subdomains }
+  hostnames: [new.bulbashenko.com]
+  rules:
+    - backendRefs: [{ name: site, port: 3000 }]

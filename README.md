@@ -25,6 +25,9 @@ background, plus a small admin panel for editing everything on it.
 - **Background:** an ASCII skull drawn live with WebGL2 in the active palette (`src/components/public/background`);
   the skull under the pointer glitches. Browsers without WebGL2, or too slow to keep up, get the plain background.
 - **Sharing and search:** a dynamic Open Graph image, sitemap and robots.
+- **Redesign in progress** at **[new.bulbashenko.com](https://new.bulbashenko.com)**: a skeleton drawn with characters
+  types each section on a typewriter (`src/components/typewriter`, page `src/app/new`). Same data and admin panel;
+  `src/proxy.ts` serves `/new` as that host's home page, `deploy/routes.yaml` routes the host. Not indexed.
 
 ## Stack
 

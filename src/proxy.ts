@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { activeSessionId, renewSession } from "@/lib/auth";
 
 // Guards the admin panel and the admin API: a valid cookie whose Session row still exists, renewed on activity.
+// Also serves the typewriter redesign on its own host (NEW_DESIGN_HOST): its home page is /new, the rest is shared.
+
+const NEW_DESIGN_HOST = process.env.NEW_DESIGN_HOST || "new.bulbashenko.com";
+const SITE_URL = process.env.SITE_URL || "https://bulbashenko.com";
 
 const PUBLIC_API = new Set([
   "/api/auth/oidc/login",
@@ -24,6 +28,12 @@ function isPublicApi(req: NextRequest, pathname: string): boolean {
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;
+
+  if (req.headers.get("host")?.split(":")[0] === NEW_DESIGN_HOST) {
+    // The admin panel signs in on the main host only (the SSO client's redirect URIs and the cookie are there).
+    if (pathname.startsWith("/admin")) return NextResponse.redirect(new URL(pathname, SITE_URL));
+    if (pathname === "/") return NextResponse.rewrite(new URL("/new", req.url));
+  }
 
   if (pathname.startsWith("/admin/login")) {
     if (await activeSessionId(req)) return NextResponse.redirect(new URL("/admin", req.url));
@@ -50,5 +60,5 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/api/:path*"],
+  matcher: ["/", "/admin/:path*", "/api/:path*"],
 };
