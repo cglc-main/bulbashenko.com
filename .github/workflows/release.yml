@@ -26,7 +26,7 @@ jobs:
   release:
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     # The tag and the Release are made with the bot's token in the environment `bot` (inside the reusable workflow).
-    uses: cglc-main/.github/.github/workflows/release.yml@617f0cd49206a23b9e463087a5022db12d663f69 # main
+    uses: cglc-main/.github/.github/workflows/release.yml@21aca2702bf501617a52b238a04534fc335155fb # main
     with:
       sha: ${{ github.event.workflow_run.head_sha }}
     secrets:
