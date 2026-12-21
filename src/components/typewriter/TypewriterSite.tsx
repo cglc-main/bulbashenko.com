@@ -566,6 +566,12 @@ export function TypewriterSite({ data }: { data: TwData }) {
         </nav>
       </div>
       <div className="air" ref={airRef} aria-hidden="true" inert />
+      {/* Shown from the server's HTML until typist.js marks the root data-ready: the first drawing of the scene is
+          long. The bar moves by CSS transform alone, so it keeps moving while that drawing holds the page. */}
+      <div className="boot" role="status">
+        <p>warming up the typewriter…</p>
+        <div className="bar" aria-hidden="true"><i /></div>
+      </div>
     </div>
   );
 }
