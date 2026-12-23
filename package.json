@@ -31,7 +31,7 @@
     "next-intl": "^4.9.1",
     "openid-client": "^6.8.8",
     "pg": "^8.20.0",
-    "prisma": "^7.10.1",
+    "prisma": "^8.0.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-markdown": "^10.1.0",
