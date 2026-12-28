@@ -59,6 +59,14 @@ const SPOTS0: Spot[] = [
 ];
 /** The dancers: a small one drawn in big pixels, and a big one. Each a WebP with the GIF as the fallback, and a still frame for reduced motion. */
 const DANCERS = [{ name: "dance-1", low: true }, { name: "dance-2", low: false }];
+/** The 88×31 buttons under the greeting, from the canvas. GitHub goes where the profile's own GitHub link goes. */
+const BADGES: { file: string; alt: string; href?: string; github?: true }[] = [
+  { file: "gnu-linux", alt: "Made on GNU/Linux", href: "https://www.gnu.org/" },
+  { file: "github", alt: "GitHub", href: "https://github.com/bulbashenko", github: true },
+  { file: "privacy", alt: "Internet Privacy Now!" },
+  { file: "dark-mode", alt: "Made for Dark Mode!" },
+  { file: "piracy", alt: "Piracy Now!" },
+];
 
 interface State {
   sec: Sec;
@@ -382,7 +390,7 @@ export function TypewriterSite({ data }: { data: TwData }) {
                 <div className="pin">
                   <div className="run">
                     {is("home") && (
-                      <section className="part">
+                      <section className="part long hello">
                         <h1 tabIndex={-1} className="name">{data.name}</h1>
                         {data.lead && <p className="lead">{data.lead}</p>}
                         <div className="row" style={{ gap: "16px 24px" }}>
@@ -390,6 +398,14 @@ export function TypewriterSite({ data }: { data: TwData }) {
                           <p className="row" style={{ gap: "12px 24px" }}>
                             {data.links.map((l) => <a key={l.label} href={l.href} {...ext}>{l.label}</a>)}
                           </p>
+                        </div>
+                        <div className="badges">
+                          {BADGES.map((b) => {
+                            // eslint-disable-next-line @next/next/no-img-element -- 88×31 pixel art, drawn as it is
+                            const img = <img src={`/typewriter/badges/${b.file}.png`} width={88} height={31} alt={b.alt} />;
+                            const href = b.github ? (data.links.find((l) => l.label.toLowerCase() === "github")?.href ?? b.href) : b.href;
+                            return href ? <a key={b.file} href={href} {...ext}>{img}</a> : <span key={b.file}>{img}</span>;
+                          })}
                         </div>
                       </section>
                     )}
