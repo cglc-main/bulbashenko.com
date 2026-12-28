@@ -9,7 +9,7 @@
 // the old sheet rides up, bends back over the curl and goes down into the shredder that stands behind. When the pack runs out, the skeleton takes a new one from the cupboard.
 // Nothing eases. Scripts are generators that set one pose per tick, 12 ticks a second, and the scene is drawn only when a pose changes.
 (() => {
-if (window.Typist) return;
+if (window.Typist) return; // reading edition: fixed type, one roll
 const SETS = { blocks: ' ░▒▓█', shape: " .'`,:;-_~=+*^\"|/\\()<>[]{}!?ilcvxzjtLJTYVXCUOQ017425#%&$@MW8B" };
 const ALL = [...new Set([...SETS.shape, ...SETS.blocks])], MAXG = 72;
 const VERT = `#version 300 es
@@ -499,7 +499,7 @@ const FACES = {
 };
 const MOODS = {
   home: ['grin', 'wink', 'proud', 'laugh'], blog: ['squint', 'think', 'bored', 'sad'], projects: ['proud', 'shock', 'think', 'grin'], cv: ['proud', 'grump', 'squint', 'wink'],
-  gallery: ['shock', 'laugh', 'squint', 'grin'], files: ['think', 'wink', 'bored', 'grump'], contact: ['grin', 'wink', 'sad', 'shock'], settings: ['think', 'squint', 'wink', 'proud'],
+  gallery: ['shock', 'laugh', 'squint', 'grin'], files: ['think', 'wink', 'bored', 'grump'], contact: ['grin', 'wink', 'sad', 'shock'], settings: ['think', 'squint', 'wink', 'proud'], login: ['squint', 'think', 'wink', 'proud'],
 };
 const lerp = (a, b, k) => a + (b - a) * k, far = (v, s) => Math.round(v / s) * s, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), any = (a) => a[Math.floor(Math.random() * a.length)];
 const PACK = 4.2, FEEDS = { roll: 1, tray: 2, box: 3 }; // a pack lasts about four sheets
@@ -548,8 +548,8 @@ function voices(sr) {
 }
 class Desk {
   constructor(o) {
-    this.o = o; this.n = 0; this.vis = true; this.sec = o.section || 'home'; this.lead = 0; this.done = 1e9; this.ball = -1; this.dir = 1; this.ghosts = []; this.fed = 0; this.left = PACK; this.left0 = 1; this.pile = .16; this.spill = 0; this.want = [0, 0]; this.rest = 60; this.calm = 0; this.hit = 0; this.keysDown = [-99, -99]; this.page = 0; this.pages = 1; this.row = 20;
-    this.mood = 'calm'; this.from = null; this.turnT = 9; this.a = {}; this.act = null; this.pull = [0, 0]; this.reach = null; this.doc = null; this.bare = false; this.cut = [0, 1]; this.cuts = []; this.bits = []; this.air = [];
+    this.o = o; this.n = 0; this.vis = true; this.sec = o.section || 'home'; this.lead = 0; this.done = 1e9; this.ball = -1; this.dir = 1; this.ghosts = []; this.fed = 0; this.left = PACK; this.left0 = 1; this.pile = .16; this.spill = 0; this.want = [0, 0]; this.rest = 60; this.calm = 0; this.hit = 0; this.keysDown = [-99, -99]; this.page = 0; this.pages = 1; this.row = 20; this.roll = 0; this.max = 0; this.more = null; this.rolledAt = 0;
+    this.mood = 'calm'; this.from = null; this.turnT = 9; this.a = {}; this.act = null; this.pull = [0, 0]; this.reach = null; this.doc = o.doc || null; this.hasty = false; this.bare = false; this.cut = [0, 1]; this.cuts = []; this.bits = []; this.air = [];
     this.mq = window.matchMedia ? matchMedia('(prefers-reduced-motion: reduce)') : { matches: false, addEventListener() {}, removeEventListener() {} };
     this.onMq = () => { if (this.still) this.finish(); }; this.mq.addEventListener('change', this.onMq);
     this.ro = new ResizeObserver(() => this.layout()); for (const e of [o.root, o.view, o.face]) this.ro.observe(e);
@@ -561,10 +561,18 @@ class Desk {
     };
     this.up = () => { if (!this.grip) return; this.grip = null; const [x, y] = this.pull; if (Math.hypot(x, y) > 4) this.play(this.swing(x, y)); else this.pull = [0, 0]; };
     this.pd = (e) => { this.point = [e.clientX, e.clientY]; }; addEventListener('pointerdown', this.pd, { passive: true, capture: true });
+    // Long sections are one roll of paper. The scroll container is a real one, so wheel, touch, keys and screen readers work; the paper follows it line by line.
+    this.reel = o.ink.querySelector('.reel'); this.pin = o.ink.querySelector('.pin'); this.run = o.ink.querySelector('.run'); this.tail = o.ink.querySelector('.tail');
+    this.sc = () => { if (this.lead > 0 && this.reel.scrollTop > 0) this.skip(); if (this.still || performance.now() - this.rolledAt > 75) this.nudge(); };
+    this.ps = () => { const d = this.pin.scrollTop; if (d) { this.pin.scrollTop = 0; this.reel.scrollTop += d; } };
+    this.fi = (e) => { const a = e.target.getBoundingClientRect(), b = this.pin.getBoundingClientRect(), z = b.height / (this.pin.offsetHeight || 1) || 1; if (a.bottom > b.bottom - 8) this.reel.scrollTop += (a.bottom - b.bottom) / z + this.row * 2; else if (a.top < b.top) this.reel.scrollTop += (a.top - b.top) / z - this.row; };
+    this.wh = (e) => { if (e.ctrlKey || !this.max || this.reel.contains(e.target)) return; this.reel.scrollTop += e.deltaY * (e.deltaMode === 2 ? this.pin.offsetHeight : e.deltaMode === 1 ? this.row : 1); };
+    this.reel.addEventListener('scroll', this.sc, { passive: true }); this.pin.addEventListener('scroll', this.ps, { passive: true }); this.run.addEventListener('focusin', this.fi); this.skipPointer = (e) => { if (!e.target.closest('button,a,input')) this.skip(); }; o.root.addEventListener('pointerdown', this.skipPointer); o.root.addEventListener('wheel', this.wh, { passive: true });
+    this.fd = () => { if (this.iv && this.L) this.fit(); }; document.fonts.addEventListener('loadingdone', this.fd); document.fonts.ready.then(this.fd);
     addEventListener('pointermove', this.mv, { passive: true }); addEventListener('pointerup', this.up); addEventListener('pointercancel', this.up);
     this.iv = setInterval(() => this.tick(), 80); this.layout(); this.o.root.dataset.ready = '1';
     if (this.still) this.finish(); else this.enter();
-    if (document.fonts) Promise.all(['600 20px "IBM Plex Mono"', '500 14px "IBM Plex Mono"', '400 40px "Tiny5"'].map((f) => document.fonts.load(f))).then(() => { if (!this.iv) return; if (gl) { atlases.forEach((a) => gl.deleteTexture(a.t)); atlases.clear(); } cpu.clear(); this.key = ''; this.fit(); this.draw(); this.pictures(); }).catch(() => {});
+    if (document.fonts) Promise.all(['600 20px "IBM Plex Mono"', '500 14px "IBM Plex Mono"', '400 56px "Jersey 10"', '400 18px "IBM Plex Mono"', '700 18px "IBM Plex Mono"'].map((f) => document.fonts.load(f))).then(() => { if (!this.iv) return; if (gl) { atlases.forEach((a) => gl.deleteTexture(a.t)); atlases.clear(); } cpu.clear(); this.key = ''; this.fit(); this.draw(); this.pictures(); }).catch(() => {});
   }
   get still() { return this.mq.matches || this.o.calm; }
   V() { return this.o.view.clientHeight; }
@@ -577,7 +585,7 @@ class Desk {
     const v = { x: view.offsetLeft, y: view.offsetTop, w: tape.offsetWidth, h: view.clientHeight }, s = small ? .56 : clamp(H / 900, .78, 1.1), cx = v.x + v.w / 2;
     const L = this.L = { W, H, small, v, s, cx, type: v.y + v.h }; L.cam = { x: small ? cx : W * .5, y: v.y + v.h * .24, d: small ? 620 : 1000 }; L.bot = face.offsetTop + face.offsetHeight; L.py = L.type + (L.bot - L.type) * .45;
     // section keys: each row stands on its own step
-    const keys = [...face.querySelectorAll('button, a')], rows = [...new Set(keys.map((k) => k.offsetTop))].sort((a, b) => a - b), z0 = small ? .42 : .86 * s, dz = small ? .26 : .40 * s, O = [cx / 100, -L.type / 100];
+    const keys = [...face.querySelectorAll('button, a')].filter((k) => k.offsetWidth), rows = [...new Set(keys.map((k) => k.offsetTop))].sort((a, b) => a - b), z0 = small ? .42 : .86 * s, dz = small ? .26 : .40 * s, O = [cx / 100, -L.type / 100];
     L.keys = keys.map((k) => { const r = rows.indexOf(k.offsetTop), z = z0 + r * dz, kz = (L.cam.d - z * 100) / L.cam.d, w = k.offsetWidth, h = k.offsetHeight, c = this.un(face.offsetLeft + k.offsetLeft + w / 2, face.offsetTop + k.offsetTop + h / 2, z); return { x: c[0] - O[0], y: c[1] - O[1], w: w / 200 * kz, h: h / 200 * kz, z }; });
     const first = L.keys[0], last = L.keys[L.keys.length - 1], sl = (last.z - first.z) / ((last.y - first.y) || -1), back = .36 * s, at = (y) => first.z - back + (y - first.y) * sl, b0 = -.34 * s, b1 = last.y - last.h - .06 * s; L.bed = [b0, at(b0), b1, at(b1)];
     const wide = Math.max(...L.keys.map((k) => Math.abs(k.x) + k.w)); L.mw = wide + (small ? .20 : .34 * s); L.O = O;
@@ -592,18 +600,31 @@ class Desk {
       L.big = put((l0 + r0) / 2, r0 - l0, fy - top, zc); L.cup = put(Z * .985 - nw / 2, nw, nh, zc); L.cup.y = this.un(0, nt + nh, zc)[1]; L.shr = put(W - rest * .5 + 8, sw, Math.min(H * .40, sw * 3.4), zs); }
     const P = v.w / 200; L.P = P; const kind = FEEDS[this.o.feed] === 2 ? 2 : 1; L.kind = kind;
     L.feed = [-P - (small ? .02 : .44 * s), small ? .30 : (kind === 1 ? 1.02 : 1.10) * s, small ? -.30 : -.34 * s];
-    const gr = small ? 17 : clamp((W - v.x - v.w) * .29, 38, 48), gz = .5, gk = (L.cam.d - gz * 100) / L.cam.d, gx = W - gr * (small ? 1.4 : 1.45), gy = gr * (small ? 1.45 : 1.34); L.gear = [...this.un(gx, gy, gz), gr / 100 * gk]; L.pair = small ? 3.30 : -1.40;
+    const gr = small ? 17 : clamp((W - v.x - v.w) * .16, 22, 28), gz = .5, gk = (L.cam.d - gz * 100) / L.cam.d, gx = W - gr * (small ? 1.4 : 1.45), gy = gr * (small ? 1.45 : 1.34); L.gear = [...this.un(gx, gy, gz), gr / 100 * gk]; L.pair = 3.30;
     const ge = this.o.gear, dx = Math.cos(L.pair) * gr * 1.8, dy = -Math.sin(L.pair) * gr * 1.8, x0 = Math.min(gx - gr * 1.24, gx + dx - gr), x1 = Math.max(gx + gr * 1.24, gx + dx + gr), y0 = Math.max(0, gy - gr * 1.24), y1 = Math.max(gy + gr * 1.24, gy + dy + gr, y0 + 44); if (ge) Object.assign(ge.style, { left: x0 + 'px', top: y0 + 'px', width: Math.min(W, x1) - x0 + 'px', height: y1 - y0 + 'px' });
     this.fit(); if (this.still) this.done = 1e9; this.key = ''; this.ink(); this.compose(); this.draw(); this.pictures();
   }
-  // No scrolling: take the largest type that puts the whole section on one sheet. If even the smallest is too big, it takes several sheets.
+  // One reading size per screen, never smaller. What does not fit goes on as a roll.
   fit() {
-    const { root, ink, view } = this.o, flow = ink.querySelector('.flow'); if (!this.L) return; const set = (fs) => { const lh = Math.round(fs * 1.42); root.style.setProperty('--fs', fs + 'px'); root.style.setProperty('--lh', lh + 'px'); this.row = lh; };
-    view.dataset.many = ''; let n = 1; const sizes = this.L.small ? [16, 15, 14] : [19, 18, 17, 16, 15, 14, 13];
-    if (!flow) set(sizes[this.L.small ? 0 : 2]); else { const over = () => flow.scrollWidth > flow.clientWidth + 2 || flow.scrollHeight > flow.clientHeight + 2 || ink.scrollHeight > ink.clientHeight + 2; let ok = false; for (const f of sizes) { set(f); if (!over()) { ok = true; break; } }
-      if (!ok) { set(14); view.dataset.many = '1'; const gap = parseFloat(getComputedStyle(flow).columnGap) || 0; n = Math.max(1, Math.round((flow.scrollWidth + gap) / (flow.clientWidth + gap))); this.gap = gap; } }
-    this.page = Math.min(this.page, n - 1); if (flow) flow.scrollLeft = this.page * (flow.clientWidth + (this.gap || 0)); if (n !== this.pages) { this.pages = n; if (this.o.onPages) this.o.onPages(n); }
+    const { root, ink } = this.o, L = this.L, run = this.run; if (!L || !run) return; const fs = L.small ? 16 : L.W >= 1360 && L.H >= 840 ? 18 : 17, lh = L.small ? 25 : fs === 18 ? 28 : 26;
+    root.style.setProperty('--fs', fs + 'px'); root.style.setProperty('--lh', lh + 'px'); this.row = lh;
+    const p = run.querySelector('.part'), long = p && p.classList.contains('long'); this.reel.style.height = '';
+    // Blocks with their own line height are padded up to a whole line, so the text under them stays on the stripes.
+    if (p) p.querySelectorAll('h1.post,.meta,.sort,.head').forEach((e) => { e.style.marginBottom = ''; if (!long) return; const m = parseFloat(getComputedStyle(e).marginBottom) || 0, h = e.offsetHeight; e.style.marginBottom = Math.ceil((h + m) / lh - .02) * lh - h + 'px'; });
+    if (long && p.offsetHeight > this.pin.offsetHeight + 2) this.reel.style.height = Math.floor((this.reel.offsetHeight - (L.small ? 46 : 0)) / lh) * lh + 'px'; const V = this.pin.offsetHeight, over = p && p.classList.contains('long') ? p.offsetHeight - V : 0; this.max = over > 2 ? Math.ceil(over / lh) * lh : 0;
+    this.tail.style.height = this.max + 'px'; if (this.max) this.reel.tabIndex = 0; else this.reel.removeAttribute('tabindex'); if (this.roll > this.max) { this.reel.scrollTop = this.max; this.setRoll(this.max); } this.tell();
   }
+  setRoll(v) { this.roll = v; this.run.style.transform = v ? `translateY(${-v}px)` : ''; this.o.tape.style.setProperty('--roll', -v + 'px'); }
+  tell() { const m = !this.max ? 'none' : this.roll >= this.max ? 'end' : 'more'; if (m !== this.more) { this.more = m; if (this.o.onMore) this.o.onMore(m); } }
+  // The paper goes a few whole lines per tick, like everything else here.
+  wind() {
+    if (!this.reel || this.lead > 0) return false; const s = this.reel.scrollTop, r = this.row, T = this.max && s >= this.max - 2 ? this.max : clamp(Math.round(s / r) * r, 0, this.max), d = T - this.roll; if (!d) return false;
+    const go = this.still ? d : Math.sign(d) * Math.min(Math.abs(d), Math.max(r, far(Math.abs(d) * .5, r))); this.setRoll(this.roll + go); this.fed += go / 100; this.calm = 0; this.rolledAt = performance.now(); this.sound('cog', 0, .5, -1); this.tell(); return true;
+  }
+  nudge() { if (this.wind()) { this.compose(); this.draw(); } }
+  page_(n) { if (!this.max) return false; const V = this.pin.offsetHeight, step = Math.floor(V / this.row - 2) * this.row; this.reel.scrollTop = this.roll >= this.max && n > 0 ? 0 : this.roll + n * step; return true; }
+  // Somebody does not want to wait: the rest of the sheet comes out at once.
+  skip() { if (this.busy) { this.hasty = true; return; } if (this.empty || !(this.lead > 0)) return; this.feed(this.lead); this.left -= this.lead / this.V(); this.lead = 0; this.done = 1e9; this.dropGhosts(); if (this.bare) this.setBare(false); this.ended = true; this.ink(); this.draw(); }
   pictures() { for (const c of this.o.ink.querySelectorAll('canvas[data-art]')) picture(c, c.dataset.art, this.o); }
   finish() { this.settle(); this.setBare(false); this.cut = [0, 1]; this.cuts = []; this.air.forEach((f) => f.c.remove()); this.air = []; this.busy = this.typing = this.empty = false; this.jig = 0; this.left0 = 1; this.squash = 1; this.next = null; this.act = null; this.a = {}; this.lead = 0; this.done = 1e9; this.dropGhosts(); this.pull = [0, 0]; this.left = Math.max(this.left, 1); this.turnT = 9; this.ball = -1; this.spill = 0; this.ink(); this.compose(); this.draw(); }
   dropGhosts() { this.ghosts.forEach((g) => g.el.remove()); this.ghosts = []; }
@@ -613,19 +634,19 @@ class Desk {
   go(sec, page = 0, doc = null, torn = false, again = false) {
     if (!again && sec === this.sec && page === this.page && doc === this.doc) return false; const { tape, ghosts } = this.o, turn = sec === this.sec && doc === this.doc; this.sec = sec; this.page = page; this.doc = doc;
     if (!turn) this.next = any(MOODS[sec].filter((x) => x !== this.mood)); this.rest = 70 + Math.random() * 60; this.hurry = true;
-    if (this.still) { if (this.next) this.mood = this.next; this.finish(); return true; }
+    if (this.still) { this.reel.scrollTop = 0; this.setRoll(0); if (this.next) this.mood = this.next; this.finish(); return true; }
     if (torn) { this.dropGhosts(); this.setBare(true); } else {
     const g = tape.cloneNode(true), a = tape.querySelectorAll('canvas'), f = tape.querySelector('.flow'); g.querySelectorAll('canvas').forEach((c, i) => { if (a[i].width) c.getContext('2d').drawImage(a[i], 0, 0); });
     const cs = getComputedStyle(this.o.root); for (const v of ['--fs', '--lh']) g.style.setProperty(v, cs.getPropertyValue(v)); // it keeps the size it was typed in
     g.querySelectorAll('[aria-live]').forEach((e) => e.removeAttribute('aria-live')); ghosts.appendChild(g); if (f) g.querySelector('.flow').scrollLeft = f.scrollLeft; g.style.height = Math.round(this.V() - this.lead) + 'px'; g.style.overflow = 'hidden'; this.ghosts.push({ el: g, y: this.lead }); }
-    this.lead = this.V(); this.done = 0; this.lifted = Math.random() < .42; this.face('press'); this.ink(); if (!this.busy) requestAnimationFrame(() => { if (this.iv && this.lead === this.V()) this.step(); }); return true;
+    this.reel.scrollTop = 0; this.setRoll(0); this.hasty = false; this.lead = this.V(); this.done = 0; this.lifted = Math.random() < .42; this.face('press'); this.ink(); if (!this.busy) requestAnimationFrame(() => { if (this.iv && this.lead === this.V()) this.step(); }); return true;
   }
   feed(d) { this.fed += d / 100; this.ghosts = this.ghosts.filter((g) => { g.y -= d; if (g.y < -g.el.offsetHeight) { g.el.remove(); return false; } return true; }); }
   top() { return this.bare ? Math.max(0, Math.min(this.lead, ...this.ghosts.map((g) => g.y))) : 0; }
   setBare(on) { if (on === this.bare) return; this.bare = on; if (on) this.o.root.dataset.bare = '1'; else delete this.o.root.dataset.bare; this.cuts = on ? [[.35, 1], [.75, 1], [2, 2]] : [[0, .3], [0, .65], [0, 1]]; }
   // Type: the sheet climbs a line or two, the ball runs across, and the line it passed stays inked.
   type() {
-    let on = false; if (this.busy) return false; if (this.empty) { this.typing = this.lead > 0; return false; }
+    let on = false; if (this.busy) return false; if (this.hasty) { this.hasty = false; this.skip(); } if (this.empty) { this.typing = this.lead > 0; return false; }
     if (this.lead > 0) { const r = this.row, d = Math.min(this.lead, far(Math.max(r, Math.min(r * 2, this.lead * .16)), r) || r); this.lead -= d; this.feed(d); this.left -= d / this.V(); this.done = this.V() - this.lead; on = true; if (this.bare && this.top() <= 0) this.setBare(false); if (this.lead <= 0) { this.lead = 0; this.done = 1e9; this.dropGhosts(); this.ended = true; } }
     if (on) { this.dir = -this.dir; this.ball = this.dir * (.25 + .7 * Math.abs(Math.sin(this.n * 2.1))); this.calm = 0; this.hit = 1; this.keysDown = [0, 0].map(() => Math.floor(Math.random() * 15) - 7 + (Math.random() < .5 ? 40 : 0)); this.spill = 1; this.pile = this.pile >= 1 ? .2 : this.pile + .0045; if (Math.random() < .76) this.sound('type', Math.random() * .03, .5 + Math.random() * .5, this.ball * .6); if (this.n % 5 === 0) this.sound('cog', .04, .45, -1); }
     else { if (this.ended) { this.ended = false; this.sound('bell', 0, 1, .6); this.sound('back', .12, .9); this.over(); } if (this.hit) { this.hit = 0; this.keysDown = [-99, -99]; on = true; } if (++this.calm === 4) { this.ball = -1; on = true; } if (this.spill > 0 && this.calm > 1) { this.spill = Math.max(0, this.spill - .25); on = true; } }
@@ -693,7 +714,7 @@ class Desk {
   // ---------- one tick
   tick() { if (!this.vis || document.hidden || !this.L || this.still) return; this.step(); }
   step() {
-    this.n++; if (this.ac && this.o.sound && this.n % 2) this.build(); const ge = this.o.gear, hot = ge && (ge.matches(':hover') || ge.matches(':focus-visible')); this.turned = (this.turned || 0) + (this.grind > 0 ? (this.grind--, .30) : hot || this.typing ? .131 : this.n % 2 ? .0654 : 0); const typed = this.type(); if (typed) this.ink();
+    this.n++; if (this.ac && this.o.sound && this.n % 2) this.build(); const ge = this.o.gear, hot = ge && (ge.matches(':hover') || ge.matches(':focus-visible')); this.turned = (this.turned || 0) + (this.grind > 0 ? (this.grind--, .30) : hot || this.typing ? .131 : this.n % 2 ? .0654 : 0); const typed = this.type(); if (typed) this.ink(); if (this.reel && this.reel.scrollTop !== this.roll) this.wind();
     this.hands();
     if (this.lead > 0 && this.lifted && !this.act && !this.busy && !this.reach) { this.lifted = false; const g = this.raise(); g.lift = true; this.play(g); }
     if (this.act) { const run = this.act; if (run.refill && this.hurry) run.g.next(); /* somebody is waiting: go twice as fast */ if (run.g.next().done) { this.act = null; this.a = {}; this.jig = 0; if (this.then) { const t = this.then; this.then = null; this.hurry = false; t(); } else if (!this.typing && this.left <= .25) this.fetch(); } }
@@ -708,7 +729,9 @@ class Desk {
     const at = (x, y, w, z) => this.un(L.hx + (L.small ? x * .55 : x) * k + dx * w, L.hy + by + y * k + dy * w, L.back + z * (L.small ? .2 : 1)), Q = R.map(([x, y, w, z]) => at(x, y, w, z)), pts = [];
     for (let i = 0; i < 14; i++) { const t = i / 13 * 6, j = Math.min(5, Math.floor(t)), f = t - j, a = Q[Math.max(0, j - 1)], b = Q[j], c = Q[j + 1], d = Q[Math.min(6, j + 2)]; pts.push(b.map((v, n) => .5 * (2 * v + (c[n] - a[n]) * f + (2 * a[n] - 5 * v + 4 * c[n] - d[n]) * f * f + (3 * v - a[n] - 3 * c[n] + d[n]) * f * f * f))); }
     const nrm = pts.map((_, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(13, i + 1)], x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y) || 1; return [y / l, -x / l, 0]; }), kk = k / 100, chest = at(-1.14, 1.72, .42, 0), z = (q, d) => [q[0], q[1], q[2] + d * kk];
-    const sho = [z(at(-1.18, 1.02, .55, 0), .86), z(at(-.62, .92, .6, 0), -.70)], leg = [0, 1].flatMap((i) => [z(at(-1.62, 4.45, 0, -.4), i ? -.36 : .36), z(at(i ? -.86 : -1.30, 6.1, 0, -.3), i ? -.4 : .4), z(at(i ? -1.0 : -1.66, 8.3, 0, -.4), i ? -.4 : .4)]);
+    const sho = [z(at(-1.18, 1.02, .55, 0), .86), z(at(-.62, .92, .6, 0), -.70)], // The legs run out of the picture at the bottom, whatever the height of the window. They come forward on the way, or the floor would cut them off.
+      sole = L.small ? 8.3 : Math.max(8.3, (L.H + 90 - L.hy - by) / k), knee = L.small ? 6.1 : 4.45 + (sole - 4.45) * .45, near = L.small ? -.4 : .8 - L.back,
+      leg = [0, 1].flatMap((i) => [z(at(-1.62, 4.45, 0, -.4), i ? -.36 : .36), z(at(i ? -.86 : -1.30, knee, 0, L.small ? -.3 : 0), i ? -.4 : .4), z(at(i ? -1.0 : -1.66, sole, 0, near), i ? -.4 : .4)]);
     const all = [...pts, chest, ...leg], lo = [0, 1, 2].map((n) => Math.min(...all.map((q) => q[n]))), hi = [0, 1, 2].map((n) => Math.max(...all.map((q) => q[n]))); lo[1] = Math.min(lo[1], chest[1] - 1.5 * kk);
     return { pts, nrm, chest, sho, leg, c: lo.map((v, n) => (v + hi[n]) / 2), h: lo.map((v, n) => (hi[n] - v) / 2 + [.95, .4, .95][n] * kk), lean: (pts[5][0] - pts[9][0]) * .12 };
   }
@@ -745,7 +768,7 @@ class Desk {
   // Press something: the finger flies there, and only its touch makes the thing happen. then() goes on from the touch, fin() puts everything in its last place at once.
   press(el, fire, o = {}) {
     if (this.still || this.busy || !this.L || !el || !el.isConnected) { this.settle(); fire(); if (o.fin) o.fin(); this.point = null; return; }
-    const from = this.reach && this.reach.hand, was = this.reach && this.reach.i; this.settle(o.nav); const L = this.L, b = this.box(el), idx = [...this.o.face.querySelectorAll('button, a')].indexOf(el), key = L.keys[idx], q = b.px; this.point = null;
+    const from = this.reach && this.reach.hand, was = this.reach && this.reach.i; this.settle(o.nav); const L = this.L, b = this.box(el), idx = [...this.o.face.querySelectorAll('button, a')].filter((k) => k.offsetWidth).indexOf(el), key = L.keys[idx], q = b.px; this.point = null;
     const hit = q && q[0] >= b.x && q[0] <= b.x + b.w && q[1] >= b.y && q[1] <= b.y + b.h, x = key ? b.x + b.w * (L.small ? .5 : .62) : hit ? q[0] : b.x + Math.min(b.w * .5, 160), y = key ? b.y + b.h * .30 : hit ? q[1] : b.y + b.h * .6;
     const i = L.small ? (this.act && this.act.refill ? 1 : x < L.cx ? 0 : 1) : 0, R = this.reach = { i, side: L.small && i ? 1 : -1, fire, fin: o.fin, el: o.grab ? el : null, nav: !!o.nav, sheet: !key, noise: o.noise, hand: was === i && from ? from : { ...this.home(i), p: [...this.pose.hands[i].p], a: this.pose.hands[i].a, lift: [0, 0, 0, 0], k: 0 } };
     if (o.grab) el.dataset.picked = '1'; R.g = o.grab ? o.grab.call(this, R) : this.tap(R, x, y, key ? key.z : 0, key ? idx : null, o.then); this.rest = 60 + Math.random() * 60; requestAnimationFrame(() => { if (this.iv && this.reach === R && !R.went) this.step(); });
@@ -875,7 +898,7 @@ class Desk {
     p = mid; for (const c of small ? [6, 8, 12, 16] : [12, 16, 24]) { p = near(c * dpr, ok.filter((q) => q > p)); list.unshift(p); }
     return { list: list.map((w) => ({ cw: w, css: w / dpr, big: w / dpr / own })), own: list.indexOf(mid) };
   }
-  size() { const { list, own } = this.sizes(); return list[clamp(own + (this.o.step || 0), 0, list.length - 1)]; }
+  size() { const { list, own } = this.sizes(); return list[clamp(this.o.step == null ? 5 : own + this.o.step, 0, list.length - 1)]; }
   // The finger holds the slider's window for as long as it is being moved. The picture follows the finger.
   slide(el, fire) {
     this.late = fire; const go = () => { const f = this.late; this.late = null; if (f) f(); }, at = () => { const b = this.box(el), n = +el.max + 1; return [b.x + b.w * (+el.value + .5) / n, b.y + b.h * .62]; }; if (this.reach && this.reach.slide === el) return;
@@ -884,7 +907,7 @@ class Desk {
   }
   set(o) { const f = o.feed !== this.o.feed, on = o.sound && !this.o.sound; Object.assign(this.o, o); if (on) this.sound('bell'); if (!o.sound && this.bus) this.bus.gain.value = 0; this.key = ''; if (f) this.layout(); else { this.compose(); this.draw(); this.pictures(); } }
   refresh() { this.flipped(); this.fit(); this.ink(); this.pictures(); }
-  destroy() { clearInterval(this.iv); this.iv = 0; this.ro.disconnect(); this.io.disconnect(); this.mq.removeEventListener('change', this.onMq); removeEventListener('pointerdown', this.pd, { capture: true }); this.reach = null; this.bits.forEach((e) => e.remove()); this.air.forEach((f) => f.c.remove()); removeEventListener('pointermove', this.mv); removeEventListener('pointerup', this.up); removeEventListener('pointercancel', this.up); this.dropGhosts(); if (this.ac) this.ac.close(); drop(this.s); drop(this.k); }
+  destroy() { clearInterval(this.iv); this.iv = 0; document.fonts.removeEventListener('loadingdone', this.fd); this.reel.removeEventListener('scroll', this.sc); this.pin.removeEventListener('scroll', this.ps); this.run.removeEventListener('focusin', this.fi); this.o.root.removeEventListener('wheel', this.wh); this.o.root.removeEventListener('pointerdown', this.skipPointer); this.ro.disconnect(); this.io.disconnect(); this.mq.removeEventListener('change', this.onMq); removeEventListener('pointerdown', this.pd, { capture: true }); this.reach = null; this.bits.forEach((e) => e.remove()); this.air.forEach((f) => f.c.remove()); removeEventListener('pointermove', this.mv); removeEventListener('pointerup', this.up); removeEventListener('pointercancel', this.up); this.dropGhosts(); if (this.ac) this.ac.close(); drop(this.s); drop(this.k); }
   // Play one of the noises: when, how loud, and from which side. They are built a few at a time between the ticks, so nothing stutters.
   sound(kind, wait = 0, loud = 1, side = 0) {
     if (!this.o.sound) return; try {
@@ -915,10 +938,10 @@ class Desk {
   high() { return Math.max(0, Math.ceil(clamp(this.left / PACK, 0, 1) * 10) / 10) * (this.squash || 1); }
   draw() {
     const p = this.pose, L = this.L; if (!p || !L) return; const { rigs, canvas: c } = this.o, C = this.o.colours, kz = L.keys[0] ? L.cam.d / (L.cam.d - (L.keys[0].z + L.keys[L.keys.length - 1].z) * 50) : 1;
-    const key = JSON.stringify([p, this.ball, this.hit, this.keysDown, far(this.fed, .04), this.high(), far(this.pile, .02), this.spill, this.rattle, this.cut, this.veil, this.bare && this.top(), this.bits.length, this.reach && this.reach.down, this.sec, this.o.lit, this.typing && this.n % 2, far((this.turned || 0) % .7854, .001)]); if (key === this.key) return; this.key = key;
+    const key = JSON.stringify([p, this.ball, this.hit, this.keysDown, far(this.fed, .04), this.roll, this.high(), far(this.pile, .02), this.spill, this.rattle, this.cut, this.veil, this.bare && this.top(), this.bits.length, this.reach && this.reach.down, this.sec, this.o.lit, this.typing && this.n % 2, far((this.turned || 0) % .7854, .001)]); if (key === this.key) return; this.key = key;
     // the sheet moves with the machine; the names on the keys are nearer, so they move further
     const tf = (q, down) => (p.wx || p.wy || p.wr ? `translate(${Math.round(p.wx * q)}px, ${Math.round(p.wy * q)}px) rotate(${p.wr}rad)` : ''); rigs.forEach((e, i) => { const q = tf(i ? kz : 1); if (e.style.transform !== q) { const x = i ? L.cam.x + (L.cx - L.cam.x) * kz : L.cx, y = i ? L.cam.y + (L.py - L.cam.y) * kz : L.py; e.style.transformOrigin = `${x}px ${y}px`; e.style.transform = q; } });
-    if (!init()) return;
+    if (!init()) { this.o.root.dataset.nogl = '1'; return; }
     const dpr = Math.min(devicePixelRatio || 1, 2), { cw } = this.size(), ch = cw % 4 ? cw + 2 : cw * 1.5, fit = [L.W, L.H, dpr, ch].join();
     if (this.fitted !== fit) { this.fitted = fit; c.width = Math.round(L.W * dpr); c.height = Math.round(L.H * dpr); this.cols = Math.ceil(c.width / cw); this.rows = Math.ceil(c.height / ch); drop(this.s); drop(this.k); this.s = tex(this.cols * 2, this.rows * 3, true); this.k = tex(this.cols, this.rows); }
     const { s, k, cols, rows } = this, pw = cols * cw, ph = rows * ch, at = atlas(cw, ch), set = at.sets[this.o.set || 'blocks'], hk = p.hk / 100 * (L.cam.d - L.hz * 100) / L.cam.d, H0 = this.un(p.hx, p.hy, L.hz); let { p: g, u } = P.scene;
@@ -928,7 +951,7 @@ class Desk {
     f4('uRig', L.cx / 100 + p.wx / 100, -L.py / 100 - p.wy / 100, p.wr, -(L.py - L.type) / 100); f4('uPap', L.P, L.P + .02, L.v.h / 100, -.26 * L.s); f4('uMac', L.mw, 0, L.s, L.bed[3] + 1.5); f4('uBed', ...L.bed);
     f4('uGear', ...L.gear); f1('uSpin', this.turned || 0); f1('uPair', L.pair); f1('uCog', this.sec === 'settings' ? 1 : 0); const K = new Float32Array(40), KZ = new Float32Array(10), lit = this.o.lit; L.keys.slice(0, 10).forEach((q, i) => { const dn = lit === i || (this.o.held || []).includes(i) || (this.reach && this.reach.down === i); K.set([q.x, q.y - (dn ? .05 * L.s : 0), q.w, q.h], i * 4); KZ[i] = q.z - (dn ? .14 * L.s : 0); }); gl.uniform4fv(u.uKey, K); gl.uniform1fv(u.uKeyZ, KZ); gl.uniform1i(u.uLit, lit ?? -1);
     const deck = Math.hypot(L.keys[0].y + L.keys[0].h - L.bed[0], L.bed[1] - L.keys[0].z); f4('uKeyN', 0, Math.floor((L.mw - .85 * L.s) / (.33 * L.s)), ...this.keysDown); f1('uBall', this.ball <= -1 ? -L.P - .12 * L.s : this.ball * (L.P - .12)); f1('uHit', this.hit); f1('uFeed', this.fed % 1000); f1('uTurn', this.fed * 3.2);
-    const D = L.cup, S = L.shr, sh = this.rattle > 0 && this.rattle % 2 ? .03 : 0, zz = this.spill > 0 && this.hit ? (this.n % 2 ? .015 : -.015) : 0; f4('uCup', D.x + sh, D.y, D.hw, D.H); const G = L.big; f4('uBig', ...(G ? [G.x + sh, G.y, G.hw, G.H] : [0, 0, 0, 0])); f1('uMir', L.mir); f1('uTop', (this.lead > 0 ? this.V() - this.lead : this.V()) / 100); f4('uShr', S.x + zz, S.y, S.hw, S.H); f3('uFloor', L.F, D.z, S.z);
+    const D = L.cup, S = L.shr, sh = this.rattle > 0 && this.rattle % 2 ? .03 : 0, zz = this.spill > 0 && this.hit ? (this.n % 2 ? .015 : -.015) : 0; f4('uCup', D.x + sh, D.y, D.hw, D.H); const G = L.big; f4('uBig', ...(G ? [G.x + sh, G.y, G.hw, G.H] : [0, 0, 0, 0])); f1('uMir', L.mir); f1('uTop', (this.lead > 0 ? this.V() - this.lead : this.roll > 0 ? this.roll + this.row * 160 : this.V()) / 100); f4('uShr', S.x + zz, S.y, S.hw, S.H); f3('uFloor', L.F, D.z, S.z);
     f1('uDoor', p.door); f1('uStack', this.high()); f1('uLeft', this.left0); f1('uPile', far(this.pile, .02)); f1('uSpill', this.spill); f1('uLamp', this.spill > 0 ? (this.n % 4 < 2 ? 1 : 0) : 1); if (p.pack) f4('uPack', ...p.pack); else f4('uPack', 0, 0, 0, 0); f1('uKind', L.kind); f4('uFeedAt', ...L.feed, L.kind); f1('uLight', this.o.light ? 1 : 0); f1('uLift0', clamp(1 - p.wy / 240, 0, 1));
     f1('uNoTail', p.wy > L.H * .28 || this.a.off || this.cut[0] > 1 ? 1 : 0); gl.uniform2f(u.uCut, ...this.cut); f1('uTall', (this.V() - (this.veil ? 0 : this.top())) / 100); const [A, B] = this.loose(p); gl.uniform3fv(u.uA, A); gl.uniform3fv(u.uB, B); f1('uBack', L.small ? 1 : 0); f1('uPer', this.row * .04);
     // arms: shoulder, elbow, wrist, in depth: the hands are a good step nearer than the shoulders
