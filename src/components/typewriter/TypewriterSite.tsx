@@ -259,7 +259,7 @@ export function TypewriterSite({ data }: { data: TwData }) {
     touch(e, () => {
       goal.current = null;
       M?.go(id, page, post, torn, again);
-      set((x) => ({ sec: id, page, post, toys: id === "login" ? spots() : x.toys, file: null, stuck: null, torn: [], note: NOTE, saved: false, from: x.sec === "settings" ? x.from : x.sec }));
+      set((x) => ({ sec: id, page, post, toys: id === "login" ? spots() : x.toys, file: null, stuck: null, torn: [], note: NOTE, saved: false, from: x.sec === "settings" || x.sec === id ? x.from : x.sec }));
     }, { nav: true, grab: torn && M ? M.rip : null, noise: id === "settings" ? "cog" : again ? "bar" : null });
     if (id === "settings" && M) M.grind = 10;
   };
@@ -362,6 +362,7 @@ export function TypewriterSite({ data }: { data: TwData }) {
     "--card": c.card, "--cink": c.cink, "--tape": c.tape, "--shade": light ? "rgb(0 0 0/.26)" : "rgb(255 255 255/.20)", "--wall": c.wall,
     "--kt": c.kt, "--kl": c.kl, "--kc": c.fill[11], "--kd": c.fill[12],
     "--paper": t.paper, "--bar": t.bar, "--ink": t.ink, "--soft": t.soft, "--red": t.red, "--line": t.line,
+    "--rink": t.rink, "--tag": t.tag,
     height: "100dvh",
   } as React.CSSProperties;
 
