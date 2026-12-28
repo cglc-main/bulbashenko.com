@@ -566,7 +566,7 @@ class Desk {
     this.sc = () => { if (this.lead > 0 && this.reel.scrollTop > 0) this.skip(); if (this.still || performance.now() - this.rolledAt > 75) this.nudge(); };
     this.ps = () => { const d = this.pin.scrollTop; if (d) { this.pin.scrollTop = 0; this.reel.scrollTop += d; } };
     this.fi = (e) => { const a = e.target.getBoundingClientRect(), b = this.pin.getBoundingClientRect(), z = b.height / (this.pin.offsetHeight || 1) || 1; if (a.bottom > b.bottom - 8) this.reel.scrollTop += (a.bottom - b.bottom) / z + this.row * 2; else if (a.top < b.top) this.reel.scrollTop += (a.top - b.top) / z - this.row; };
-    this.wh = (e) => { if (e.ctrlKey || !this.max || this.reel.contains(e.target)) return; this.reel.scrollTop += e.deltaMode === 1 ? e.deltaY * this.row : e.deltaY; };
+    this.wh = (e) => { if (e.ctrlKey || !this.max || this.reel.contains(e.target)) return; this.reel.scrollTop += e.deltaY * (e.deltaMode === 2 ? this.pin.offsetHeight : e.deltaMode === 1 ? this.row : 1); };
     this.reel.addEventListener('scroll', this.sc, { passive: true }); this.pin.addEventListener('scroll', this.ps, { passive: true }); this.run.addEventListener('focusin', this.fi); this.skipPointer = (e) => { if (!e.target.closest('button,a,input')) this.skip(); }; o.root.addEventListener('pointerdown', this.skipPointer); o.root.addEventListener('wheel', this.wh, { passive: true });
     this.fd = () => { if (this.iv && this.L) this.fit(); }; document.fonts.addEventListener('loadingdone', this.fd); document.fonts.ready.then(this.fd);
     addEventListener('pointermove', this.mv, { passive: true }); addEventListener('pointerup', this.up); addEventListener('pointercancel', this.up);

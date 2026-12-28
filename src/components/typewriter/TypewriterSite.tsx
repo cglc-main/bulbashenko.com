@@ -36,6 +36,8 @@ const PER_SHEET = 2;
 const STORE = "typewriter:settings";
 /** The detail the drawing starts at, as an index into the engine's sizes, until somebody moves the slider: fine dots. */
 const FINE = 5;
+/** The note once every strip is gone. On a phone the bar under the sheet then offers to type it again. */
+const SPENT = "copied. no strips left: type the page again";
 
 /** Where a dancer on the login sheet stands: which half, how high, and where in it. */
 interface Spot {
@@ -309,7 +311,8 @@ export function TypewriterSite({ data }: { data: TwData }) {
     } catch {
       note = "the browser blocked copying. select the address above.";
     }
-    if (sRef.current.torn.includes(i)) set({ note: left || !note.startsWith("copied") ? note : "copied. no strips left: type the page again" });
+    // Read the live state: the copy can finish before the ref has seen this tear. A new sheet in between drops the note.
+    set((x) => (x.torn.includes(i) ? { note: left || !note.startsWith("copied") ? note : SPENT } : {}));
   };
 
   // The PDF is made from the words on the sheet, so it can never fall behind them.
@@ -656,7 +659,7 @@ export function TypewriterSite({ data }: { data: TwData }) {
               </div>
             </div>
           </div>
-          <button type="button" className="down" data-on={s.more} onClick={onward}>
+          <button type="button" className="down" data-on={s.more === "none" && s.note === SPENT ? "again" : s.more} onClick={onward}>
             {barLabel}
             <svg width="20" height="20" viewBox="0 0 10 10" aria-hidden="true" fill="currentColor" shapeRendering="crispEdges"><path d="M4 1h2v5h2v1H7v1H6v1H4V8H3V7H2V6h2z" /></svg>
           </button>
