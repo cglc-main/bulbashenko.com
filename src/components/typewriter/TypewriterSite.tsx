@@ -580,13 +580,22 @@ export function TypewriterSite({ data }: { data: TwData }) {
       </div>
       <div className="air" ref={airRef} aria-hidden="true" inert />
       {/* Shown from the server's HTML until typist.js marks the root data-ready: the first drawing of the scene is
-          long. The bar moves by CSS transform alone, so it keeps moving while that drawing holds the page. */}
+          long. A skeleton lies on the bar; the bar moves by CSS transform alone, so it keeps moving while that drawing
+          holds the page. The animation is a lossless WebP (a quarter of the GIF's weight), the GIF is the fallback, and
+          with reduced motion a still frame. */}
       <noscript>
         <style>{".ty .boot{display:none}"}</style>
       </noscript>
       <div className="boot" role="status">
+        <div className="load" aria-hidden="true">
+          <picture>
+            <source media="(prefers-reduced-motion: reduce)" srcSet="/typewriter/boot-still.png" />
+            <source type="image/webp" srcSet="/typewriter/boot.webp" />
+            <img src="/typewriter/boot.gif" alt="" width={816} height={330} fetchPriority="high" decoding="async" />
+          </picture>
+          <div className="bar"><span><i /></span></div>
+        </div>
         <p>warming up the typewriter…</p>
-        <div className="bar" aria-hidden="true"><i /></div>
       </div>
     </div>
   );
