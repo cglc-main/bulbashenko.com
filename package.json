@@ -17,11 +17,11 @@
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
-    "@fontsource/bitcount-single": "6.0.1",
-    "@fontsource/ibm-plex-mono": "6.0.1",
-    "@fontsource/jersey-10": "6.0.0",
-    "@fontsource/pixelify-sans": "6.0.0",
-    "@fontsource/tiny5": "6.0.1",
+    "@fontsource/bitcount-single": "6.0.2",
+    "@fontsource/ibm-plex-mono": "6.0.2",
+    "@fontsource/jersey-10": "6.0.1",
+    "@fontsource/pixelify-sans": "6.0.1",
+    "@fontsource/tiny5": "6.0.2",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "@types/pg": "^8.20.0",
